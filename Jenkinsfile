@@ -44,7 +44,10 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube-Server') {
                     dir('webapp') {
-                        sh 'mvn -U clean install sonar:sonar'
+                          sh '''
+                              mvn -U clean install \
+                              org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar
+                        '''
                     }
                 }
             }
