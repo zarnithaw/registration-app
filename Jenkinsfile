@@ -1,0 +1,108 @@
+
+pipeline {
+    agent any
+
+    tools {
+        maven 'maven'
+    }
+
+    environment {
+        SCANNER_HOME = tool 'sonar-scanner'
+        APP_NAME = "java-registration-app"
+        RELEASE = "1.0.0"
+
+        DOCKER_USER = "YOUR_DOCKERHUB_USERNAME"
+        IMAGE_NAME = "${DOCKER_USER}/${APP_NAME}"
+        IMAGE_TAG = "${RELEASE}-${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Clean Workspace') {
+            steps {
+                cleanWs()
+            }
+        }
+
+        stage('Checkout from Git') {
+            steps {
+                git branch: 'main',
+                    url: 'https://bitbucket.org/vtechbox/registration-app.git',
+                    credentialsId: 'Bitbucket-Credentials'
+            }
+        }
+
+        stage('Build Package') {
+            steps {
+                dir('webapp') {
+                    sh "mvn package"
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube-Server') {
+                    dir('webapp') {
+                        sh 'mvn -U clean install sonar:sonar'
+                    }
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                script {
+                    waitForQualityGate(
+                        abortPipeline: false,
+                        credentialsId: 'SonarQube-Token'
+                    )
+                }
+            }
+        }
+
+        stage('Artifactory Configuration') {
+            steps {
+                rtServer(
+                    id: "jfrog-server",
+                    url: "http://13.201.128.234:8082/artifactory",
+                    credentialsId: "jfrog"
+                )
+
+                rtMavenDeployer(
+                    id: "MAVEN_DEPLOYER",
+                    serverId: "jfrog-server",
+                    releaseRepo: "libs-release-local",
+                    snapshotRepo: "libs-snapshot-local"
+                )
+
+                rtMavenResolver(
+                    id: "MAVEN_RESOLVER",
+                    serverId: "jfrog-server",
+                    releaseRepo: "libs-release",
+                    snapshotRepo: "libs-snapshot"
+                )
+            }
+        }
+
+        stage('Deploy Artifacts') {
+            steps {
+                rtMavenRun(
+                    tool: "maven",
+                    pom: 'webapp/pom.xml',
+                    goals: 'clean install',
+                    deployerId: "MAVEN_DEPLOYER",
+                    resolverId: "MAVEN_RESOLVER"
+                )
+            }
+        }
+
+        stage('Publish Build Info') {
+            steps {
+                rtPublishBuildInfo(
+                    serverId: "jfrog-server"
+                )
+            }
+        }
+    }
+}
