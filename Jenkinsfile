@@ -27,8 +27,8 @@ pipeline {
         stage('Checkout from Git') {
             steps {
                 git branch: 'main',
-                    url: 'https://bitbucket.org/vtechbox/registration-app.git',
-                    credentialsId: 'Bitbucket-Credentials'
+                    url: 'https://github.com/zarnithaw/registration-app.git',
+                    credentialsId: 'github-credentials'
             }
         }
 
