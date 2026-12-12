@@ -3,7 +3,7 @@ pipeline {
     agent any
 
     tools {
-        maven 'maven'
+        maven 'maven-3.9.11'
     }
 
     environment {
@@ -91,7 +91,7 @@ pipeline {
         stage('Deploy Artifacts') {
             steps {
                 rtMavenRun(
-                    tool: "maven",
+                    tool: "maven-3.9.11",
                     pom: 'webapp/pom.xml',
                     goals: 'clean install',
                     deployerId: "MAVEN_DEPLOYER",
