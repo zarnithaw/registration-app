@@ -117,7 +117,7 @@ pipeline {
                 script {
                     docker.withRegistry(
                          'https://index.docker.io/v1/',
-                         'dockerhub'
+                         'dockerhub-credentials'
                         ) {
                         def docker_image = docker.build("${IMAGE_NAME}")
 
