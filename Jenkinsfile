@@ -11,7 +11,7 @@ pipeline {
         APP_NAME = "java-registration-app"
         RELEASE = "1.0.0"
 
-        DOCKER_USER = "YOUR_DOCKERHUB_USERNAME"
+        DOCKER_USER = "zarnithaw"
         IMAGE_NAME = "${DOCKER_USER}/${APP_NAME}"
         IMAGE_TAG = "${RELEASE}-${BUILD_NUMBER}"
     }
