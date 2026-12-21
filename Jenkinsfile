@@ -68,7 +68,7 @@ pipeline {
             steps {
                 rtServer(
                     id: "jfrog-server",
-                    url: "http://13.213.54.245:8082/artifactory",
+                    url: "http://54.169.129.151:8082/artifactory",
                     credentialsId: "jfrog"
                 )
 
