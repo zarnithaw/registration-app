@@ -35,7 +35,7 @@ pipeline {
         stage('Build Package') {
             steps {
                 dir('webapp') {
-                    sh "mvn package"
+                    sh 'mvn package'
                 }
             }
         }
@@ -44,9 +44,9 @@ pipeline {
             steps {
                 withSonarQubeEnv('SonarQube-Server') {
                     dir('webapp') {
-                          sh '''
-                              mvn -U clean install \
-                              org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar
+                        sh '''
+                            mvn -U clean install \
+                            org.sonarsource.scanner.maven:sonar-maven-plugin:5.0.0.4389:sonar
                         '''
                     }
                 }
@@ -93,7 +93,7 @@ pipeline {
                 rtMavenRun(
                     tool: "maven-3.9.11",
                     pom: 'webapp/pom.xml',
-                    goals: 'clean install',
+                    goals: 'clean deploy',
                     deployerId: "MAVEN_DEPLOYER",
                     resolverId: "MAVEN_RESOLVER"
                 )
@@ -107,18 +107,20 @@ pipeline {
                 )
             }
         }
-         stage('TRIVY FS SCAN') {
+
+        stage('TRIVY FS SCAN') {
             steps {
                 sh "trivy fs . > trivyfs.txt"
             }
         }
-         stage('Build & Push Docker Image') {
+
+        stage('Build & Push Docker Image') {
             steps {
                 script {
                     docker.withRegistry(
-                         'https://index.docker.io/v1/',
-                         'dockerhub-credentials'
-                        ) {
+                        'https://index.docker.io/v1/',
+                        'dockerhub-credentials'
+                    ) {
                         def docker_image = docker.build("${IMAGE_NAME}")
 
                         docker_image.push("${IMAGE_TAG}")
@@ -127,6 +129,7 @@ pipeline {
                 }
             }
         }
+
         stage('Trivy Image Scan') {
             steps {
                 script {
@@ -139,11 +142,13 @@ pipeline {
                         --exit-code 0 \
                         --severity HIGH,CRITICAL \
                         --format table \
-                        ${IMAGE_NAME}:${IMAGE_TAG}
-                 """
+                        ${IMAGE_NAME}:${IMAGE_TAG} \
+                        > trivyimage.txt
+                    """
                 }
             }
         }
+
         stage('Cleanup Artifacts') {
             steps {
                 script {
@@ -152,28 +157,36 @@ pipeline {
                 }
             }
         }
+
         stage('Deploy to Kubernetes') {
             steps {
                 script {
                     dir('Kubernetes') {
-                        kubeconfig(credentialsId: 'kubernetes', serverUrl: '') {
-                        sh 'kubectl apply -f deployment.yml'
-                        sh 'kubectl apply -f service.yml'
-                        sh 'kubectl rollout restart deployment.apps/registerapp-deployment'
+                        kubeconfig(
+                            credentialsId: 'kubernetes',
+                            serverUrl: ''
+                        ) {
+                            sh 'kubectl apply -f deployment.yml'
+                            sh 'kubectl apply -f service.yml'
+                            sh 'kubectl rollout restart deployment.apps/registerapp-deployment'
+                        }
                     }
                 }
             }
         }
     }
- }
+
     post {
         always {
-            emailext attachLog: true,
+            emailext(
+                attachLog: true,
                 subject: "${currentBuild.result}",
                 body: "Project: ${env.JOB_NAME}<br/>" +
-                  "Build Number: ${env.BUILD_NUMBER}<br/>" +
-                  "URL: ${env.BUILD_URL}<br/>",
+                      "Build Number: ${env.BUILD_NUMBER}<br/>" +
+                      "URL: ${env.BUILD_URL}<br/>",
                 to: 'zarnithaw101@gmail.com',
                 attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
-                    }
-                }
+            )
+        }
+    }
+}
