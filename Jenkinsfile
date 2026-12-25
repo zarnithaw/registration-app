@@ -174,6 +174,8 @@ pipeline {
                   "URL: ${env.BUILD_URL}<br/>",
                 to: 'zarnithaw101@gmail.com',
                 attachmentsPattern: 'trivyfs.txt,trivyimage.txt'
-        }
-    }
+                    }
+                }
+            }
+        }    
 
